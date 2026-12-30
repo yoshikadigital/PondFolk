@@ -254,7 +254,7 @@ export const BulletinBoardApp: React.FC<BulletinBoardAppProps> = ({ onOpenApp })
       {/* Main Split: Corkboard Surface + Deduction Drawer */}
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
         <div
-          className="relative flex-1 overflow-hidden cursor-grab active:cursor-grabbing select-none min-h-[340px]"
+          className="relative flex-1 overflow-hidden touch-none cursor-grab active:cursor-grabbing select-none min-h-[340px]"
           style={{
             backgroundColor: '#B88B5D',
             backgroundImage:
@@ -287,7 +287,7 @@ export const BulletinBoardApp: React.FC<BulletinBoardAppProps> = ({ onOpenApp })
             <form
               onSubmit={submitSticky}
               onPointerDown={(e) => e.stopPropagation()}
-              className="absolute top-3 right-3 z-40 w-[260px] p-3 rounded-xl bg-[#FFFBF0] border-2 border-[#4A3828] shadow-2xl space-y-2"
+              className="absolute top-3 right-3 z-40 w-[min(260px,calc(100%-1.5rem))] p-3 rounded-xl bg-[#FFFBF0] border-2 border-[#4A3828] shadow-2xl space-y-2"
             >
               <div className="flex items-center justify-between text-xs font-serif font-bold text-[#2C2119]">
                 <span>Pin a Handwritten Note</span>

@@ -61,7 +61,8 @@ export const ObjectReceivedModal: React.FC = () => {
 
   return (
     <div
-      className="pointer-events-none fixed bottom-20 left-4 sm:left-5 z-[10005] max-w-xs"
+      style={{ bottom: 'calc(var(--pondos-taskbar-h) + 12px)' }}
+      className="pointer-events-none fixed left-3 sm:left-5 z-[10005] max-w-[min(20rem,calc(100vw-1.5rem))]"
       role="status"
       aria-live="polite"
     >

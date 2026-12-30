@@ -148,11 +148,25 @@ export const PondOSDesktop: React.FC = () => {
   const [notifOpen, setNotifOpen] = useState(false);
   const [buddyOpen, setBuddyOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileTaskExpanded, setMobileTaskExpanded] = useState(false);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
   const [clockText, setClockText] = useState(() =>
     new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   );
   const topZRef = useRef(30);
   const welcomedRef = useRef(false);
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
+  }, []);
 
   // Persist draggable desktop icon positions
   useEffect(() => {
@@ -248,7 +262,8 @@ export const PondOSDesktop: React.FC = () => {
       const cur = prev[id];
       const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
       const vh = typeof window !== 'undefined' ? window.innerHeight : 760;
-      const w = Math.min(cur.w, Math.max(360, vw - 16));
+      const minW = Math.min(360, Math.max(240, vw - 16));
+      const w = Math.min(cur.w, Math.max(minW, vw - 16));
       const h = Math.min(cur.h, Math.max(260, vh - 66));
       const safeX = Math.max(8, Math.min(Math.max(8, vw - w - 8), cur.x));
       const safeY = Math.max(8, Math.min(Math.max(8, vh - h - 56), cur.y));
@@ -481,7 +496,7 @@ export const PondOSDesktop: React.FC = () => {
 
   return (
     <div
-      className="relative w-screen h-screen overflow-hidden select-none bg-[#2C2119]"
+      className="relative w-full h-[100dvh] overflow-hidden select-none bg-[#2C2119]"
       onPointerDown={() => {
         setStartOpen(false);
         setNotifOpen(false);
@@ -769,110 +784,285 @@ export const PondOSDesktop: React.FC = () => {
         </div>
       </div>
 
-      {/* Freely Draggable Whimsical Desktop Icons */}
+      {/* Compact Mobile/Tablet Objective Strip (hidden on desktop where top-right card shows) */}
       <div
-        className="relative z-[3] w-full h-[calc(100vh-50px)] overflow-hidden"
-        onPointerDown={(e) => {
-          if (e.target === e.currentTarget) setSelectedIcon(null);
-        }}
+        onPointerDown={(e) => e.stopPropagation()}
+        style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 10px)' }}
+        className="lg:hidden relative z-[4] px-3 pb-2 pointer-events-auto"
       >
-        {PONDOS_APPS.filter((app) => {
-          if (app.id === 'folder_act6_secrets') {
-            return currentAct >= 6 || storyBeat >= 34;
-          }
-          return true;
-        }).map((app, index) => {
-          const isSelected = selectedIcon === app.id;
-          const badge =
-            app.id === 'postbox' && unreadPostbox + unreadSentReplies > 0
-              ? unreadPostbox + unreadSentReplies
-              : app.id === 'achievements' && unseenAwardCount > 0
-              ? unseenAwardCount
-              : app.id === 'detective' && currentAct >= 2 && solvedDeductions.length < 4
-              ? 4 - solvedDeductions.length
-              : app.id === 'bulletin' && evidence.length > 0
-              ? evidence.length
-              : 0;
-
-          const col = Math.floor(index / 5);
-          const row = index % 5;
-          const pos = iconPositions[app.id] ?? {
-            x: 18 + col * 98,
-            y: 16 + row * 98,
-          };
-
-          return (
+        <div className="pondfolk-hud-bar rounded-xl px-3 py-2 space-y-2">
+          <div className="flex items-center justify-between gap-2">
             <button
-              key={app.id}
               type="button"
-              style={{ left: pos.x, top: pos.y }}
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                setSelectedIcon(app.id);
-                iconDragRef.current = {
-                  id: app.id,
-                  pointerId: e.pointerId,
-                  startX: e.clientX,
-                  startY: e.clientY,
-                  originX: pos.x,
-                  originY: pos.y,
-                  moved: false,
-                };
-                e.currentTarget.setPointerCapture(e.pointerId);
-              }}
-              onPointerMove={(e) => {
-                const d = iconDragRef.current;
-                if (!d || d.id !== app.id || d.pointerId !== e.pointerId) return;
-                const dx = e.clientX - d.startX;
-                const dy = e.clientY - d.startY;
-                if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
-                  d.moved = true;
-                }
-                if (!d.moved) return;
-                const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
-                const vh = typeof window !== 'undefined' ? window.innerHeight : 760;
-                const nx = Math.max(8, Math.min(vw - 98, d.originX + dx));
-                const ny = Math.max(8, Math.min(vh - 144, d.originY + dy));
-                setIconPositions((prev) => ({ ...prev, [app.id]: { x: nx, y: ny } }));
-              }}
-              onPointerUp={(e) => {
-                const d = iconDragRef.current;
-                if (!d || d.id !== app.id || d.pointerId !== e.pointerId) return;
-                const wasDrag = d.moved;
-                iconDragRef.current = null;
-                try {
-                  e.currentTarget.releasePointerCapture(e.pointerId);
-                } catch {
-                  // Ignore
-                }
-                if (!wasDrag && typeof window !== 'undefined' && window.innerWidth < 768) {
-                  openApp(app.id);
-                }
-              }}
-              onDoubleClick={() => openApp(app.id)}
-              className={`group absolute w-[90px] py-2 px-1.5 rounded-xl flex flex-col items-center gap-1.5 cursor-grab active:cursor-grabbing border touch-none ${
-                isSelected
-                  ? 'bg-[#FAF1D8]/85 border-[#FFF9EB] shadow-[0_6px_16px_rgba(24,16,8,0.28)] z-[4]'
-                  : 'bg-transparent border-transparent hover:bg-[#FAF1D8]/45 hover:border-[#FFF9EB]/65'
-              }`}
-              title={`Drag to arrange · Double-click to open ${app.title}`}
+              onClick={() => setMobileTaskExpanded((v) => !v)}
+              className="flex-1 min-w-0 text-left flex items-center gap-2 cursor-pointer"
             >
-              {badge > 0 && (
-                <span className="absolute top-0.5 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[#A83A28] text-[#FFF9EB] text-[10px] font-mono font-bold border border-[#FFF9EB] flex items-center justify-center shadow z-10">
-                  {badge}
-                </span>
-              )}
-              <span className="pondos-stamp-icon relative w-[60px] h-[60px] rounded-2xl overflow-hidden bg-[#FAF3E3] border-2 border-[#3A2B1D]/70 transition-transform group-hover:-translate-y-1 group-hover:scale-[1.04]">
-                <PondAppIcon id={app.id} alt={app.title} zoom={1.18} />
-                <span className="pointer-events-none absolute inset-0 rounded-2xl shadow-[inset_0_0_0_1px_rgba(255,252,244,0.65)]" />
+              <span className="w-7 h-7 rounded-full overflow-hidden bg-[#FAF3E3] border border-[#4A3828]/40 shrink-0 flex items-center justify-center">
+                <img
+                  src={IMAGE_ASSETS.pondDeskBuddy}
+                  alt="Pip"
+                  draggable={false}
+                  className="w-6 h-6 object-contain mix-blend-multiply scale-[1.08]"
+                />
               </span>
-              <span className="text-[11px] font-serif font-bold leading-tight text-center text-[#2C2119] bg-[#FAF1D8]/94 border border-[#4A3828]/40 px-2 py-0.5 rounded-md shadow-[0_2px_6px_rgba(24,16,8,0.28)] max-w-full truncate">
-                {app.shortLabel}
+              <span className="min-w-0 flex-1">
+                <span className="block text-[10px] font-mono uppercase font-bold text-[#8B2E22] truncate">
+                  {actDef.code} · {actDef.title}
+                </span>
+                <span className="block text-[11px] font-serif text-[#2C2119] truncate">
+                  {actDef.objective}
+                </span>
               </span>
             </button>
-          );
-        })}
+            <button
+              type="button"
+              onClick={() => openApp(actDef.targetApp)}
+              className="shrink-0 px-2.5 py-1.5 rounded-md bg-[#3F6B43] text-[#FFF9EB] text-[10px] font-semibold cursor-pointer"
+            >
+              Open
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileTaskExpanded((v) => !v)}
+              aria-label={mobileTaskExpanded ? 'Collapse task details' : 'Expand task details'}
+              className="shrink-0 w-7 h-7 rounded-md bg-[#FAF1D8] border border-[#4A3828]/30 flex items-center justify-center text-[#3B2B1E] text-xs font-mono cursor-pointer"
+            >
+              {mobileTaskExpanded ? '−' : '+'}
+            </button>
+          </div>
+
+          {mobileTaskExpanded && (
+            <div className="pt-1.5 border-t border-[#4A3828]/15 space-y-2">
+              <div className="h-1.5 rounded-full bg-[#E5D7BC] overflow-hidden">
+                <div
+                  className="h-full bg-[#3F6B43] transition-all duration-300"
+                  style={{ width: `${Math.max(12, Math.round(((currentAct - 1) / 7) * 100))}%` }}
+                />
+              </div>
+              <p className="text-[11px] font-serif text-[#2C2119] leading-snug">
+                {actDef.objective}
+              </p>
+              <div className="space-y-1">
+                {actDef.quickSteps.map((step, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setMobileTaskExpanded(false);
+                      openApp(step.app);
+                    }}
+                    className="w-full text-left px-2.5 py-1.5 rounded bg-[#FFF9EB]/90 border border-[#4A3828]/20 text-[11px] font-serif text-[#2C2119] flex items-center justify-between gap-1 cursor-pointer"
+                  >
+                    <span className="truncate">{idx + 1}. {step.label}</span>
+                    <span className="text-[#3F6B43] font-mono shrink-0">→</span>
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileTaskExpanded(false);
+                    openApp('bulletin');
+                  }}
+                  className="flex-1 py-1.5 px-2 rounded-md bg-[#F4E3DE] border border-[#8B2E22]/35 text-[10px] font-mono font-bold text-[#7A261B] inline-flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Pin className="w-3 h-3" /> Board ({evidence.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileTaskExpanded(false);
+                    openApp('achievements');
+                  }}
+                  className="flex-1 py-1.5 px-2 rounded-md bg-[#FDF2D2] border border-[#B07228]/35 text-[10px] font-mono font-bold text-[#7A5416] inline-flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Award className="w-3 h-3" /> {unlockedAchievementIds.length}/{ACHIEVEMENTS_CATALOG.length}
+                </button>
+                {currentAct < 8 && (
+                  <button
+                    type="button"
+                    onClick={advanceAct}
+                    className="py-1.5 px-2.5 rounded-md bg-[#FAF1D8] border border-[#4A3828]/30 text-[10px] font-mono font-bold text-[#4A3828] cursor-pointer"
+                  >
+                    Next →
+                  </button>
+                )}
+              </div>
+              {(birthdayUnlocked || currentAct >= 8) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileTaskExpanded(false);
+                    triggerBirthdayFinale();
+                  }}
+                  className="pondfolk-btn-honey w-full py-2 text-xs inline-flex items-center justify-center gap-1.5"
+                >
+                  <Gift className="w-3.5 h-3.5" /> Attend Birthday Clearing!
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Desktop Icons: Scrollable 4-column home grid on phones, freely draggable canvas on desktop */}
+      {isMobile ? (
+        <div
+          className="relative z-[3] w-full overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] px-3 pt-1 pb-6"
+          style={{
+            height: 'calc(100dvh - var(--pondos-taskbar-h) - 68px - env(safe-area-inset-top, 0px))',
+          }}
+          onPointerDown={(e) => {
+            if (e.target === e.currentTarget) setSelectedIcon(null);
+          }}
+        >
+          <div className="grid grid-cols-4 gap-x-2 gap-y-4 content-start max-w-md mx-auto">
+            {PONDOS_APPS.filter((app) => {
+              if (app.id === 'folder_act6_secrets') {
+                return currentAct >= 6 || storyBeat >= 34;
+              }
+              return true;
+            }).map((app) => {
+              const badge =
+                app.id === 'postbox' && unreadPostbox + unreadSentReplies > 0
+                  ? unreadPostbox + unreadSentReplies
+                  : app.id === 'achievements' && unseenAwardCount > 0
+                  ? unseenAwardCount
+                  : app.id === 'detective' && currentAct >= 2 && solvedDeductions.length < 4
+                  ? 4 - solvedDeductions.length
+                  : app.id === 'bulletin' && evidence.length > 0
+                  ? evidence.length
+                  : 0;
+
+              return (
+                <button
+                  key={app.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedIcon(app.id);
+                    openApp(app.id);
+                  }}
+                  className="relative flex flex-col items-center gap-1.5 py-1 px-0.5 rounded-xl cursor-pointer active:scale-95 transition-transform"
+                >
+                  {badge > 0 && (
+                    <span className="absolute top-0 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#A83A28] text-[#FFF9EB] text-[10px] font-mono font-bold border border-[#FFF9EB] flex items-center justify-center shadow z-10">
+                      {badge}
+                    </span>
+                  )}
+                  <span className="pondos-stamp-icon relative w-[58px] h-[58px] rounded-2xl overflow-hidden bg-[#FAF3E3] border-2 border-[#3A2B1D]/70 block">
+                    <PondAppIcon id={app.id} alt={app.title} zoom={1.18} />
+                    <span className="pointer-events-none absolute inset-0 rounded-2xl shadow-[inset_0_0_0_1px_rgba(255,252,244,0.65)]" />
+                  </span>
+                  <span className="text-[10.5px] font-serif font-bold leading-tight text-center text-[#2C2119] bg-[#FAF1D8]/94 border border-[#4A3828]/40 px-1.5 py-0.5 rounded-md shadow-[0_2px_6px_rgba(24,16,8,0.28)] max-w-full truncate">
+                    {app.shortLabel}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div
+          className="relative z-[3] w-full h-[calc(100dvh-50px)] overflow-hidden"
+          onPointerDown={(e) => {
+            if (e.target === e.currentTarget) setSelectedIcon(null);
+          }}
+        >
+          {PONDOS_APPS.filter((app) => {
+            if (app.id === 'folder_act6_secrets') {
+              return currentAct >= 6 || storyBeat >= 34;
+            }
+            return true;
+          }).map((app, index) => {
+            const isSelected = selectedIcon === app.id;
+            const badge =
+              app.id === 'postbox' && unreadPostbox + unreadSentReplies > 0
+                ? unreadPostbox + unreadSentReplies
+                : app.id === 'achievements' && unseenAwardCount > 0
+                ? unseenAwardCount
+                : app.id === 'detective' && currentAct >= 2 && solvedDeductions.length < 4
+                ? 4 - solvedDeductions.length
+                : app.id === 'bulletin' && evidence.length > 0
+                ? evidence.length
+                : 0;
+
+            const col = Math.floor(index / 5);
+            const row = index % 5;
+            const pos = iconPositions[app.id] ?? {
+              x: 18 + col * 98,
+              y: 16 + row * 98,
+            };
+
+            return (
+              <button
+                key={app.id}
+                type="button"
+                style={{ left: pos.x, top: pos.y }}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  setSelectedIcon(app.id);
+                  iconDragRef.current = {
+                    id: app.id,
+                    pointerId: e.pointerId,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    originX: pos.x,
+                    originY: pos.y,
+                    moved: false,
+                  };
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                }}
+                onPointerMove={(e) => {
+                  const d = iconDragRef.current;
+                  if (!d || d.id !== app.id || d.pointerId !== e.pointerId) return;
+                  const dx = e.clientX - d.startX;
+                  const dy = e.clientY - d.startY;
+                  if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+                    d.moved = true;
+                  }
+                  if (!d.moved) return;
+                  const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+                  const vh = typeof window !== 'undefined' ? window.innerHeight : 760;
+                  const nx = Math.max(8, Math.min(vw - 98, d.originX + dx));
+                  const ny = Math.max(8, Math.min(vh - 144, d.originY + dy));
+                  setIconPositions((prev) => ({ ...prev, [app.id]: { x: nx, y: ny } }));
+                }}
+                onPointerUp={(e) => {
+                  const d = iconDragRef.current;
+                  if (!d || d.id !== app.id || d.pointerId !== e.pointerId) return;
+                  iconDragRef.current = null;
+                  try {
+                    e.currentTarget.releasePointerCapture(e.pointerId);
+                  } catch {
+                    // Ignore
+                  }
+                }}
+                onDoubleClick={() => openApp(app.id)}
+                className={`group absolute w-[90px] py-2 px-1.5 rounded-xl flex flex-col items-center gap-1.5 cursor-grab active:cursor-grabbing border touch-none ${
+                  isSelected
+                    ? 'bg-[#FAF1D8]/85 border-[#FFF9EB] shadow-[0_6px_16px_rgba(24,16,8,0.28)] z-[4]'
+                    : 'bg-transparent border-transparent hover:bg-[#FAF1D8]/45 hover:border-[#FFF9EB]/65'
+                }`}
+                title={`Drag to arrange · Double-click to open ${app.title}`}
+              >
+                {badge > 0 && (
+                  <span className="absolute top-0.5 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[#A83A28] text-[#FFF9EB] text-[10px] font-mono font-bold border border-[#FFF9EB] flex items-center justify-center shadow z-10">
+                    {badge}
+                  </span>
+                )}
+                <span className="pondos-stamp-icon relative w-[60px] h-[60px] rounded-2xl overflow-hidden bg-[#FAF3E3] border-2 border-[#3A2B1D]/70 transition-transform group-hover:-translate-y-1 group-hover:scale-[1.04]">
+                  <PondAppIcon id={app.id} alt={app.title} zoom={1.18} />
+                  <span className="pointer-events-none absolute inset-0 rounded-2xl shadow-[inset_0_0_0_1px_rgba(255,252,244,0.65)]" />
+                </span>
+                <span className="text-[11px] font-serif font-bold leading-tight text-center text-[#2C2119] bg-[#FAF1D8]/94 border border-[#4A3828]/40 px-2 py-0.5 rounded-md shadow-[0_2px_6px_rgba(24,16,8,0.28)] max-w-full truncate">
+                  {app.shortLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Hint badge bottom-left above taskbar when no windows open */}
       {openList.length === 0 && (
@@ -919,7 +1109,8 @@ export const PondOSDesktop: React.FC = () => {
       {startOpen && (
         <div
           onPointerDown={(e) => e.stopPropagation()}
-          className="fixed bottom-14 left-2.5 z-[9995] w-[300px] sm:w-[340px] rounded-xl pondfolk-panel p-3 space-y-2.5"
+          style={{ bottom: 'calc(var(--pondos-taskbar-h) + 6px)' }}
+          className="fixed left-2.5 z-[9995] w-[min(340px,calc(100vw-1.25rem))] max-h-[calc(100dvh-var(--pondos-taskbar-h)-24px)] overflow-y-auto overscroll-contain rounded-xl pondfolk-panel p-3 space-y-2.5"
         >
           <div className="flex items-center justify-between pb-2 border-b border-[#4A3828]/20">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -999,7 +1190,8 @@ export const PondOSDesktop: React.FC = () => {
       {notifOpen && (
         <div
           onPointerDown={(e) => e.stopPropagation()}
-          className="fixed bottom-14 right-2.5 z-[9995] w-[305px] max-h-[75vh] overflow-y-auto rounded-xl pondfolk-panel p-3 space-y-2"
+          style={{ bottom: 'calc(var(--pondos-taskbar-h) + 6px)' }}
+          className="fixed right-2.5 z-[9995] w-[min(305px,calc(100vw-1.25rem))] max-h-[min(75dvh,calc(100dvh-var(--pondos-taskbar-h)-24px))] overflow-y-auto overscroll-contain rounded-xl pondfolk-panel p-3 space-y-2"
         >
           <div className="flex items-center justify-between border-b border-[#4A3828]/20 pb-1.5">
             <span className="font-serif font-bold text-sm text-[#2C2119]">
@@ -1065,17 +1257,21 @@ export const PondOSDesktop: React.FC = () => {
       {/* Bottom OS Taskbar */}
       <footer
         onPointerDown={(e) => e.stopPropagation()}
-        className="fixed bottom-0 inset-x-0 h-[50px] z-[9990] bg-[#EFE4CC]/97 border-t-2 border-[#4A3828]/50 px-2.5 flex items-center justify-between gap-2 shadow-[0_-4px_16px_rgba(24,16,8,0.22)]"
+        style={{
+          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+          height: 'var(--pondos-taskbar-h)',
+        }}
+        className="fixed bottom-0 inset-x-0 z-[9990] bg-[#EFE4CC]/97 border-t-2 border-[#4A3828]/50 px-2 sm:px-2.5 flex items-center justify-between gap-1.5 sm:gap-2 shadow-[0_-4px_16px_rgba(24,16,8,0.22)]"
       >
         {/* Left: Start Menu Button + Open Window Tabs */}
-        <div className="flex items-center gap-2 min-w-0 flex-1 overflow-x-auto">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 overflow-x-auto pondos-no-scrollbar">
           <button
             type="button"
             onClick={() => {
               setStartOpen((v) => !v);
               setNotifOpen(false);
             }}
-            className={`shrink-0 h-9 pl-2 pr-3 rounded-lg border font-serif font-bold text-sm flex items-center gap-1.5 cursor-pointer transition-colors ${
+            className={`shrink-0 h-9 pl-2 pr-2.5 sm:pr-3 rounded-lg border font-serif font-bold text-sm flex items-center gap-1.5 cursor-pointer transition-colors ${
               startOpen
                 ? 'bg-[#3F6B43] border-[#233F25] text-[#FFF9EB]'
                 : 'bg-[#DCE7CD] border-[#3F6B43]/55 text-[#223B22] hover:bg-[#C9DCB2]'
@@ -1089,7 +1285,7 @@ export const PondOSDesktop: React.FC = () => {
                 className="w-5 h-5 object-contain mix-blend-multiply scale-[1.12]"
               />
             </span>
-            <span>PondOS</span>
+            <span className="hidden sm:inline">PondOS</span>
           </button>
 
           <button
@@ -1109,7 +1305,7 @@ export const PondOSDesktop: React.FC = () => {
 
           <div className="h-6 w-px bg-[#4A3828]/20 shrink-0" />
 
-          <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto py-0.5">
+          <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto pondos-no-scrollbar py-0.5">
             {openList.map((app) => {
               const win = windows[app.id];
               const active = activeWindowId === app.id && !win.isMinimized;
@@ -1163,11 +1359,11 @@ export const PondOSDesktop: React.FC = () => {
           <button
             type="button"
             onClick={cycleThemeWallpaper}
-            className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md bg-[#F6E4C8] border border-[#8B2E22]/35 text-[11px] font-mono font-bold text-[#6E261B] cursor-pointer hover:bg-[#ECD2AA]"
+            className="inline-flex items-center gap-1 h-8 px-2 sm:px-2.5 rounded-md bg-[#F6E4C8] border border-[#8B2E22]/35 text-[11px] font-mono font-bold text-[#6E261B] cursor-pointer hover:bg-[#ECD2AA]"
             title="Switch PondOS desktop wallpaper theme"
           >
             <Palette className="w-3.5 h-3.5 text-[#8B2E22]" />
-            <span>{currentThemeLabel}</span>
+            <span className="hidden sm:inline">{currentThemeLabel}</span>
           </button>
 
           <button
@@ -1204,11 +1400,11 @@ export const PondOSDesktop: React.FC = () => {
             )}
           </button>
 
-          <div className="h-8 px-2.5 rounded-md bg-[#FFF9EB]/90 border border-[#4A3828]/25 flex flex-col justify-center leading-none text-right">
+          <div className="h-8 px-2 sm:px-2.5 rounded-md bg-[#FFF9EB]/90 border border-[#4A3828]/25 flex flex-col justify-center leading-none text-right">
             <span className="font-mono text-[11px] font-bold text-[#2C2119] tabular-nums">
               {clockText}
             </span>
-            <span className="font-mono text-[9px] text-[#6A533E] uppercase">
+            <span className="hidden sm:inline font-mono text-[9px] text-[#6A533E] uppercase">
               Day {dayNumber} · {timePhase.slice(0, 4)}
             </span>
           </div>
@@ -1226,9 +1422,9 @@ export const PondOSDesktop: React.FC = () => {
             onPointerDown={(e) => e.stopPropagation()}
             className="fixed inset-0 z-[10005] bg-[#1F160E]/68 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
           >
-            <div className="pondos-bubble-pop relative w-full max-w-xl rounded-2xl overflow-hidden pondfolk-panel">
+            <div className="pondos-bubble-pop relative w-full max-w-xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl pondfolk-panel my-auto">
               {/* Illustrated Arrival Banner */}
-              <div className="relative h-36 sm:h-40 overflow-hidden border-b-2 border-[#4A3828]/40 bg-[#2C2119]">
+              <div className="relative h-32 sm:h-40 overflow-hidden border-b-2 border-[#4A3828]/40 bg-[#2C2119]">
                 <img
                   src={IMAGE_ASSETS.bgVillageDay}
                   alt="PondFolk Village Square on arrival morning"

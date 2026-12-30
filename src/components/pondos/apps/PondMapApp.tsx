@@ -127,8 +127,12 @@ export const PondMapApp: React.FC<PondMapAppProps> = ({ onOpenApp }) => {
   } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  // UI state
-  const [navOpen, setNavOpen] = useState(true);
+  // UI state (start explorer drawer collapsed on phones so the map has full breathing room)
+  const [navOpen, setNavOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
+  const pinchRef = useRef<{ dist: number; startZoom: number } | null>(null);
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const [navTab, setNavTab] = useState<'places' | 'clues' | 'saved'>('places');
   const [hoveredLocId, setHoveredLocId] = useState<string | null>(null);
   const [activeLocId, setActiveLocId] = useState<string | null>(null);
@@ -261,6 +265,9 @@ export const PondMapApp: React.FC<PondMapAppProps> = ({ onOpenApp }) => {
     setActivePhotoIdx(0);
     setNoteDraft(mapState.annotations[loc.id] || '');
     focusLocationOnMap(loc);
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setNavOpen(false);
+    }
   };
 
   const toggleBookmark = (locId: string) => {
@@ -304,9 +311,19 @@ export const PondMapApp: React.FC<PondMapAppProps> = ({ onOpenApp }) => {
     }
   };
 
-  // Drag handlers on viewport
+  // Drag & two-finger pinch-zoom handlers on viewport
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointersRef.current.size === 2) {
+      const pts = Array.from(pointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      pinchRef.current = { dist: Math.max(1, dist), startZoom: zoom };
+      dragRef.current = null;
+      setIsDragging(true);
+      e.currentTarget.setPointerCapture(e.pointerId);
+      return;
+    }
     dragRef.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
@@ -319,6 +336,16 @@ export const PondMapApp: React.FC<PondMapAppProps> = ({ onOpenApp }) => {
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (pointersRef.current.has(e.pointerId)) {
+      pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (pinchRef.current && pointersRef.current.size >= 2) {
+      const pts = Array.from(pointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const nextZoom = Math.max(0.7, Math.min(2.4, Number((pinchRef.current.startZoom * (dist / pinchRef.current.dist)).toFixed(2))));
+      setZoom(nextZoom);
+      return;
+    }
     if (!dragRef.current || dragRef.current.pointerId !== e.pointerId) return;
     const dx = e.clientX - dragRef.current.startX;
     const dy = e.clientY - dragRef.current.startY;
@@ -326,9 +353,16 @@ export const PondMapApp: React.FC<PondMapAppProps> = ({ onOpenApp }) => {
   };
 
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragRef.current || dragRef.current.pointerId !== e.pointerId) return;
-    dragRef.current = null;
-    setIsDragging(false);
+    pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size < 2) {
+      pinchRef.current = null;
+    }
+    if (dragRef.current && dragRef.current.pointerId === e.pointerId) {
+      dragRef.current = null;
+    }
+    if (pointersRef.current.size === 0) {
+      setIsDragging(false);
+    }
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
@@ -352,9 +386,14 @@ export const PondMapApp: React.FC<PondMapAppProps> = ({ onOpenApp }) => {
 
   return (
     <div className="relative flex h-full min-h-0 bg-[#E8D9B9] overflow-hidden">
-      {/* Collapsible Left Navigation Drawer */}
+      {/* Collapsible Left Navigation Drawer (overlay on phones, side-by-side on desktop) */}
       {navOpen && (
-        <aside className="w-[235px] shrink-0 bg-[#F6EFE0] border-r border-[#4A3828]/30 flex flex-col z-20 shadow-[4px_0_14px_rgba(34,24,14,0.08)]">
+        <>
+          <div
+            onClick={() => setNavOpen(false)}
+            className="md:hidden absolute inset-0 z-[25] bg-[#1F160E]/40"
+          />
+          <aside className="absolute md:relative inset-y-0 left-0 w-[235px] max-w-[85vw] shrink-0 bg-[#F6EFE0] border-r border-[#4A3828]/30 flex flex-col z-30 md:z-20 shadow-[4px_0_14px_rgba(34,24,14,0.16)] md:shadow-[4px_0_14px_rgba(34,24,14,0.08)]">
           <div className="px-3 py-2.5 border-b border-[#4A3828]/20 bg-[#EFE2C4] flex items-center justify-between">
             <div>
               <div className="font-serif font-bold text-sm text-[#2C2119] leading-tight">
@@ -504,6 +543,7 @@ export const PondMapApp: React.FC<PondMapAppProps> = ({ onOpenApp }) => {
             <span className="capitalize">{weather}</span>
           </div>
         </aside>
+        </>
       )}
 
       {/* Main Pan & Zoom Illustrated Map Viewport */}
@@ -512,8 +552,9 @@ export const PondMapApp: React.FC<PondMapAppProps> = ({ onOpenApp }) => {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
         onWheel={onWheel}
-        className={`relative flex-1 overflow-hidden bg-[#CBB994] ${
+        className={`relative flex-1 overflow-hidden touch-none bg-[#CBB994] ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >

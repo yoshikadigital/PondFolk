@@ -85,7 +85,7 @@ export const PondOSMenuModal: React.FC<PondOSMenuModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="pondos-bubble-pop relative w-full max-w-3xl max-h-[92vh] flex flex-col rounded-2xl overflow-hidden pondfolk-panel"
+        className="pondos-bubble-pop relative w-full max-w-3xl max-h-[92dvh] flex flex-col rounded-2xl overflow-hidden pondfolk-panel my-auto"
       >
         {/* Top Banner */}
         <div className="relative h-28 sm:h-32 shrink-0 overflow-hidden border-b-2 border-[#4A3828]/35 bg-[#2C2119]">
@@ -132,7 +132,7 @@ export const PondOSMenuModal: React.FC<PondOSMenuModalProps> = ({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
           {/* Row 1: Quick Continue + Name + Instant Wallpaper Theme */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="md:col-span-7 p-3.5 rounded-xl bg-[#FFF9EB] border border-[#4A3828]/25 space-y-2.5">

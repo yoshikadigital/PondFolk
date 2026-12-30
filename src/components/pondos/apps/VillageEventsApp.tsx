@@ -388,39 +388,41 @@ export const VillageEventsApp: React.FC<VillageEventsAppProps> = ({
             </div>
 
             {calMode === 'month' ? (
-              <div className="space-y-1.5">
-                <div className="grid grid-cols-7 gap-1.5 text-center text-[10px] font-mono uppercase text-[#6A533E]">
-                  {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
-                    <div key={d}>{d}</div>
-                  ))}
-                </div>
-                <div className="grid grid-cols-7 gap-1.5">
-                  {Array.from({ length: 28 }, (_, idx) => {
-                    const day = idx + 1;
-                    const ev = VILLAGE_CALENDAR.find((e) => e.day === day);
-                    return (
-                      <div
-                        key={day}
-                        className={`min-h-[68px] p-1.5 rounded-lg border flex flex-col gap-1 ${
-                          ev
-                            ? 'bg-[#FFF9EB] border-[#8A6128]/50 shadow-xs'
-                            : 'bg-[#EFE6D2]/65 border-[#4A3828]/15'
-                        }`}
-                      >
-                        <span className="text-[10px] font-mono font-bold text-[#6A533E]">{day}</span>
-                        {ev && (
-                          <button
-                            type="button"
-                            onClick={() => setActiveEvent(ev)}
-                            style={{ backgroundColor: ev.color }}
-                            className="w-full text-left px-1.5 py-1 rounded text-[9px] font-semibold text-[#FFF9EB] leading-tight cursor-pointer hover:opacity-90"
-                          >
-                            {ev.title}
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
+              <div className="overflow-x-auto overscroll-x-contain pb-1 -mx-1 px-1">
+                <div className="min-w-[520px] space-y-1.5">
+                  <div className="grid grid-cols-7 gap-1.5 text-center text-[10px] font-mono uppercase text-[#6A533E]">
+                    {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
+                      <div key={d}>{d}</div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-7 gap-1.5">
+                    {Array.from({ length: 28 }, (_, idx) => {
+                      const day = idx + 1;
+                      const ev = VILLAGE_CALENDAR.find((e) => e.day === day);
+                      return (
+                        <div
+                          key={day}
+                          className={`min-h-[68px] p-1.5 rounded-lg border flex flex-col gap-1 ${
+                            ev
+                              ? 'bg-[#FFF9EB] border-[#8A6128]/50 shadow-xs'
+                              : 'bg-[#EFE6D2]/65 border-[#4A3828]/15'
+                          }`}
+                        >
+                          <span className="text-[10px] font-mono font-bold text-[#6A533E]">{day}</span>
+                          {ev && (
+                            <button
+                              type="button"
+                              onClick={() => setActiveEvent(ev)}
+                              style={{ backgroundColor: ev.color }}
+                              className="w-full text-left px-1.5 py-1 rounded text-[9px] font-semibold text-[#FFF9EB] leading-tight cursor-pointer hover:opacity-90"
+                            >
+                              {ev.title}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             ) : (
@@ -559,7 +561,7 @@ export const VillageEventsApp: React.FC<VillageEventsAppProps> = ({
               </p>
 
               {ballsLeft > 0 ? (
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <button type="button" onClick={() => playBall('safe')} className="pondfolk-btn-moss py-2.5 text-xs">
                     Steady Tap (1–2)
                   </button>

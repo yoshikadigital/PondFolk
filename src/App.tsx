@@ -14,7 +14,7 @@ export default function App() {
       <PondEvidenceProvider>
         <PondStoryProvider>
           <PondMailAchProvider>
-            <main className="relative w-screen h-screen overflow-hidden bg-[#2C2119]">
+            <main className="relative w-full h-[100dvh] overflow-hidden bg-[#2C2119]">
               <PondOSDesktop />
               <BirthdayCinematic />
               <ObjectReceivedModal />

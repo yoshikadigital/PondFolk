@@ -9,7 +9,8 @@ export const GameToastShelf: React.FC = () => {
 
   return (
     <div
-      className="fixed top-4 right-3 sm:right-5 z-[10010] flex flex-col gap-2 max-w-xs w-[calc(100vw-1.5rem)] pointer-events-none"
+      style={{ top: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}
+      className="fixed right-3 sm:right-5 z-[10010] flex flex-col gap-2 max-w-xs w-[calc(100vw-1.5rem)] pointer-events-none"
       aria-live="polite"
     >
       {toasts.map((toast) => (

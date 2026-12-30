@@ -260,7 +260,7 @@ export const JasbeanWorkshopApp: React.FC<JasbeanWorkshopAppProps> = ({
                     className="p-3 rounded-xl bg-[#F6EFE0] border-2 border-[#4A3828]/55 shadow hover:bg-[#FFF9EB] cursor-pointer text-center active:scale-95 transition-transform"
                   >
                     <div className="text-[9px] font-mono uppercase text-[#6A533E]">Dial {idx + 1}</div>
-                    <div className="font-serif font-bold text-lg text-[#2C2119]">{RUNES[dials[idx]]}</div>
+                    <div className="font-serif font-bold text-sm sm:text-lg text-[#2C2119] break-words">{RUNES[dials[idx]]}</div>
                   </button>
                 ))}
               </div>

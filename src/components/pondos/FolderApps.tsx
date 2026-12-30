@@ -468,15 +468,15 @@ export const KeepsakesFolderApp: React.FC<FolderCommonProps> = ({
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <div className="relative">
+        <div className="flex items-center gap-1.5 w-full sm:w-auto">
+          <div className="relative flex-1 sm:flex-none">
             <Search className="w-3 h-3 text-[#7A634C] absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Find file…"
-              className="pl-6 pr-2 py-1 w-[126px] sm:w-[150px] rounded-md bg-[#FFFBF2] border border-[#4A3828]/25 text-[11px] text-[#2C2119] placeholder:text-[#8E7A64]"
+              className="pl-6 pr-2 py-1 w-full sm:w-[150px] rounded-md bg-[#FFFBF2] border border-[#4A3828]/25 text-[11px] text-[#2C2119] placeholder:text-[#8E7A64]"
             />
           </div>
           <select

@@ -46,7 +46,11 @@ export const BirthdayCinematic: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-[10020] bg-[#2C2119]/68 flex items-center justify-center p-4 overflow-y-auto"
+      style={{
+        paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)',
+        paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)',
+      }}
+      className="fixed inset-0 z-[10020] bg-[#2C2119]/68 flex items-center justify-center px-3 sm:px-4 overflow-y-auto overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-label="Surprise Birthday Celebration in the Clearing"
@@ -70,7 +74,7 @@ export const BirthdayCinematic: React.FC = () => {
         ))}
       </div>
 
-      <div className="relative w-full max-w-4xl pondfolk-panel rounded-2xl p-6 sm:p-8 text-center my-auto">
+      <div className="relative w-full max-w-4xl pondfolk-panel rounded-2xl p-4 sm:p-8 text-center my-auto">
         <div className="pondfolk-tape-gold w-20 h-4 -rotate-3 absolute -top-2 left-8 pointer-events-none" />
         <div className="pondfolk-tape-sage w-20 h-4 rotate-3 absolute -top-2 right-12 pointer-events-none" />
         <button

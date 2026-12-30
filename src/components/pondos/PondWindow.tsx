@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Maximize2, Minimize2, Minus, X } from 'lucide-react';
 import { AppMeta, WindowState } from './types';
 
@@ -46,10 +46,26 @@ export const PondWindow: React.FC<PondWindowProps> = ({
     pointerId: number;
   } | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [viewport, setViewport] = useState(() => ({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    h: typeof window !== 'undefined' ? window.innerHeight : 760,
+  }));
+
+  useEffect(() => {
+    const onResize = () => {
+      setViewport({ w: window.innerWidth, h: window.innerHeight });
+    };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
+  }, []);
 
   if (!win.isOpen || win.isMinimized) return null;
 
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+  const isMobile = viewport.w < 768;
   const maximized = win.isMaximized || isMobile;
 
   const handleTitlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -129,14 +145,23 @@ export const PondWindow: React.FC<PondWindowProps> = ({
     }
   };
 
-  const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
-  const vh = typeof window !== 'undefined' ? window.innerHeight : 760;
-  const clampedW = Math.min(win.w, Math.max(360, vw - 16));
+  const vw = viewport.w;
+  const vh = viewport.h;
+  const minClampW = Math.min(360, Math.max(240, vw - 16));
+  const clampedW = Math.min(win.w, Math.max(minClampW, vw - 16));
   const clampedH = Math.min(win.h, Math.max(260, vh - 66));
-  const clampedLeft = Math.max(8, Math.min(vw - clampedW - 8, win.x));
-  const clampedTop = Math.max(8, Math.min(vh - clampedH - 56, win.y));
+  const clampedLeft = Math.max(8, Math.min(Math.max(8, vw - clampedW - 8), win.x));
+  const clampedTop = Math.max(8, Math.min(Math.max(8, vh - clampedH - 56), win.y));
 
-  const style: React.CSSProperties = maximized
+  const style: React.CSSProperties = isMobile
+    ? {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 'var(--pondos-taskbar-h)',
+        zIndex: win.zIndex,
+      }
+    : maximized
     ? {
         left: 8,
         top: 8,
@@ -158,10 +183,14 @@ export const PondWindow: React.FC<PondWindowProps> = ({
       aria-label={meta.title}
       onPointerDown={onFocus}
       style={style}
-      className={`fixed flex flex-col rounded-xl overflow-hidden bg-[#F7F0E1] border-2 ${
-        isActive
-          ? 'border-[#3C2B1C]/80 shadow-[0_20px_48px_rgba(24,18,12,0.38),0_0_0_1px_rgba(255,250,235,0.6)_inset]'
-          : 'border-[#54402D]/50 shadow-[0_10px_24px_rgba(24,18,12,0.22)]'
+      className={`fixed flex flex-col overflow-hidden bg-[#F7F0E1] ${
+        isMobile
+          ? 'rounded-none border-0 border-b border-[#3C2B1C]/45 shadow-none'
+          : `rounded-xl border-2 ${
+              isActive
+                ? 'border-[#3C2B1C]/80 shadow-[0_20px_48px_rgba(24,18,12,0.38),0_0_0_1px_rgba(255,250,235,0.6)_inset]'
+                : 'border-[#54402D]/50 shadow-[0_10px_24px_rgba(24,18,12,0.22)]'
+            }`
       } ${dragging ? 'select-none' : ''}`}
     >
       {/* Window Title Bar */}
@@ -176,8 +205,9 @@ export const PondWindow: React.FC<PondWindowProps> = ({
           background: isActive
             ? `linear-gradient(180deg, #FBF4E3 0%, ${meta.tint} 100%)`
             : 'linear-gradient(180deg, #F1E8D5 0%, #E7DBC2 100%)',
+          paddingTop: isMobile ? 'env(safe-area-inset-top, 0px)' : undefined,
         }}
-        className={`h-10 shrink-0 px-3 flex items-center justify-between gap-3 border-b border-[#4A3828]/25 ${
+        className={`${isMobile ? 'min-h-11 py-1' : 'h-10'} shrink-0 px-3 flex items-center justify-between gap-2 md:gap-3 border-b border-[#4A3828]/25 ${
           maximized ? 'cursor-default' : dragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
@@ -210,9 +240,9 @@ export const PondWindow: React.FC<PondWindowProps> = ({
             type="button"
             onClick={onMinimize}
             aria-label={`Minimize ${meta.title}`}
-            className="w-7 h-6 rounded-md border border-[#3B2B1E]/28 bg-[#FFF9EB]/90 hover:bg-[#EFE1BE] flex items-center justify-center text-[#3B2B1E] cursor-pointer transition-colors"
+            className="w-9 h-8 md:w-7 md:h-6 rounded-md border border-[#3B2B1E]/28 bg-[#FFF9EB]/90 hover:bg-[#EFE1BE] flex items-center justify-center text-[#3B2B1E] cursor-pointer transition-colors"
           >
-            <Minus className="w-3.5 h-3.5" />
+            <Minus className="w-4 h-4 md:w-3.5 md:h-3.5" />
           </button>
           {!isMobile && (
             <button
@@ -232,9 +262,9 @@ export const PondWindow: React.FC<PondWindowProps> = ({
             type="button"
             onClick={onClose}
             aria-label={`Close ${meta.title}`}
-            className="w-7 h-6 rounded-md border border-[#8A3B2F]/35 bg-[#F2CEC4]/90 hover:bg-[#E2A898] flex items-center justify-center text-[#5A2018] cursor-pointer transition-colors"
+            className="w-9 h-8 md:w-7 md:h-6 rounded-md border border-[#8A3B2F]/35 bg-[#F2CEC4]/90 hover:bg-[#E2A898] flex items-center justify-center text-[#5A2018] cursor-pointer transition-colors"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4 md:w-3.5 md:h-3.5" />
           </button>
         </div>
       </div>
@@ -242,7 +272,7 @@ export const PondWindow: React.FC<PondWindowProps> = ({
       {/* Window Content Surface with subtle cold-press grain */}
       <div className="relative flex-1 min-h-0 overflow-hidden bg-[#F7F0E1]">
         <div className="pointer-events-none absolute inset-0 pondfolk-paper-grain opacity-[0.14] z-10" />
-        <div className="relative z-0 w-full h-full overflow-y-auto">{children}</div>
+        <div className="relative z-0 w-full h-full overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]">{children}</div>
         {!maximized && onResize && (
           <div
             onPointerDown={handleResizeDown}
